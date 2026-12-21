@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nightmare</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;background:#0f0e17;color:#fffffe}
+  header{padding:28px 16px 8px;text-align:center}
+  h1{margin:0;font-size:34px;background:linear-gradient(90deg,#ff8906,#e53170);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#a7a9be;margin-top:6px}
+  .bar{max-width:1000px;margin:18px auto;padding:0 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .tab,.btn{border:1px solid #2e2f45;background:#1a1a2e;color:#fffffe;padding:10px 16px;border-radius:999px;cursor:pointer;font-size:15px}
+  .tab.active{background:#ff8906;color:#0f0e17;border-color:#ff8906;font-weight:700}
+  .btn.primary{background:#e53170;border-color:#e53170;font-weight:700}
+  input[type=search]{flex:1;min-width:160px;padding:10px 14px;border-radius:999px;border:1px solid #2e2f45;background:#1a1a2e;color:#fffffe;font-size:15px}
+  .grid{max-width:1000px;margin:0 auto;padding:10px 14px 50px;columns:2;column-gap:12px}
+  @media(min-width:700px){.grid{columns:3}}
+  .card{break-inside:avoid;margin-bottom:12px;background:#1a1a2e;border-radius:16px;overflow:hidden}
+  .card img{width:100%;display:block;cursor:pointer}
+  .card .meta{padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#2e2f45;white-space:nowrap}
+  .badge.adult{background:#e53170}
+  .report{background:none;border:none;color:#a7a9be;cursor:pointer;font-size:13px}
+  .empty{text-align:center;color:#a7a9be;padding:60px 16px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal.open{display:flex}
+  .box{background:#1a1a2e;border-radius:20px;padding:22px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+  .box h2{margin-top:0} .box label{display:block;margin:12px 0;line-height:1.5}
+  .box input[type=text]{width:100%;padding:11px;border-radius:12px;border:1px solid #2e2f45;background:#0f0e17;color:#fffffe;margin:6px 0}
+  .box select{width:100%;padding:11px;border-radius:12px;border:1px solid #2e2f45;background:#0f0e17;color:#fffffe}
+  .row{display:flex;gap:8px;margin-top:16px}.row .btn{flex:1}
+  .note{color:#a7a9be;font-size:14px;line-height:1.6}
+  #lightbox img{max-width:100%;max-height:85vh;border-radius:12px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fffffe;color:#0f0e17;padding:11px 18px;border-radius:999px;display:none;z-index:20;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nightmare</h1>
+  <div class="sub">সাধারণ ও অ্যাডাল্ট (18+) ছবি — আলাদা বিভাগে</div>
+</header>
+
+<div class="bar">
+  <button class="tab active" data-cat="all">সব ছবি</button>
+  <button class="tab" data-cat="general">সাধারণ</button>
+  <button class="tab" data-cat="adult">অ্যাডাল্ট 18+</button>
+  <input type="search" id="q" placeholder="ছবি খুঁজুন…">
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" style="display:none">এখনো কোনো ছবি নেই। শীঘ্রই নতুন ছবি আসবে! 📸</div>
+
+<!-- Age gate -->
+<div class="modal" id="ageGate"><div class="box">
+  <h2>🔞 অ্যাডাল্ট বিভাগ</h2>
+  <p class="note">এই বিভাগে শুধু প্রাপ্তবয়স্কদের (18+) জন্য ছবি আছে। তোমার বয়স ১৮ বা তার বেশি হলে তবেই ঢুকতে পারবে।</p>
+  <div class="row">
+    <button class="btn" id="ageNo">আমি ১৮-এর নিচে</button>
+    <button class="btn primary" id="ageYes">হ্যাঁ, আমার বয়স ১৮+</button>
+  </div>
+</div></div>
+
+
+<div class="modal" id="lightbox"><img id="lightImg" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+let cat = 'all';
+const $ = (id) => document.getElementById(id);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',4000); }
+function ageOk(){ return sessionStorage.getItem('age18') === 'yes'; }
+
+async function load(){
+  const r = await fetch('/api/photos?category=' + cat + '&q=' + encodeURIComponent($('q').value.trim()), { headers: ageOk() ? {'x-age-confirmed':'yes'} : {} });
+  const { photos } = await r.json();
+  const grid = $('grid'); grid.innerHTML = '';
+  // Adult photos stay out of the mixed view until age is confirmed.
+  const visible = photos.filter(p => p.category !== 'adult' || ageOk());
+  $('empty').style.display = visible.length ? 'none' : 'block';
+  for (const p of visible){
+    const card = document.createElement('div'); card.className = 'card';
+    const img = document.createElement('img'); img.src = p.url; img.alt = p.title; img.loading = 'lazy';
+    img.onclick = () => { $('lightImg').src = p.url; $('lightbox').classList.add('open'); };
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const left = document.createElement('span');
+    left.textContent = p.title + ' ';
+    const badge = document.createElement('span');
+    badge.className = 'badge' + (p.category === 'adult' ? ' adult' : '');
+    badge.textContent = p.category === 'adult' ? '18+' : 'সাধারণ';
+    left.appendChild(badge);
+    meta.append(left); card.append(img, meta); grid.appendChild(card);
+  }
+}
+document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
+  if (tab.dataset.cat === 'adult' && !ageOk()){ $('ageGate').classList.add('open'); return; }
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active'); cat = tab.dataset.cat; load();
+});
+$('ageYes').onclick = () => { sessionStorage.setItem('age18','yes'); $('ageGate').classList.remove('open');
+  document.querySelector('[data-cat=adult]').click(); };
+$('ageNo').onclick = () => $('ageGate').classList.remove('open');
+$('q').oninput = load;
+$('lightbox').onclick = () => $('lightbox').classList.remove('open');
+
+load();
+</script>
+</body>
+</html>
