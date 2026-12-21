@@ -75,7 +75,16 @@ async function load(){
       $('msg').textContent = r.ok ? 'মুছে ফেলা হয়েছে।' : (data.error || 'ভুল হয়েছে।');
       if (r.ok) load();
     };
-    div.append(img, meta, del); list.appendChild(div);
+    const move = document.createElement('button'); move.textContent = '📁 ফোল্ডারে সরাও';
+    move.onclick = async () => {
+      const r = await fetch('/api/move', { method:'POST',
+        headers:{'Content-Type':'application/json','x-admin-key':$('key').value},
+        body: JSON.stringify({ id:p.id, folder:$('folder').value, category:$('category').value }) });
+      const data = await r.json();
+      $('msg').textContent = r.ok ? 'ছবিটা ' + ($('folder').value || 'ফোল্ডার ছাড়া') + ' এ সরানো হয়েছে।' : (data.error || 'ভুল হয়েছে।');
+      if (r.ok) load();
+    };
+    div.append(img, meta, move, del); list.appendChild(div);
   }
 }
 $('import').onclick = async () => {
