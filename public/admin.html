@@ -25,6 +25,8 @@
   <option value="general">সাধারণ বিভাগ</option>
   <option value="adult">অ্যাডাল্ট বিভাগ (18+)</option>
 </select>
+<input type="text" id="folder" list="folders" placeholder="ফোল্ডারের নাম (যেমন Creampie)" maxlength="60">
+<datalist id="folders"><option value="Creampie"></option></datalist>
 <button class="ok" id="upload">ছবি প্রকাশ করো</button>
 <h2>লিংক থেকে ছবি আনো</h2>
 <p class="small">ছবির সরাসরি লিংক বসাও (JPG/PNG/WEBP/GIF)। এক লাইনে একটা করে, অনেকগুলো একসাথে দেওয়া যাবে। উপরের বিভাগ (সাধারণ / অ্যাডাল্ট 18+) অনুযায়ী যাবে।</p>
@@ -45,7 +47,7 @@ $('upload').onclick = async () => {
     const form = new FormData();
     form.append('file', f);
     form.append('title', files.length === 1 ? $('title').value : f.name.replace(/\.[^.]+$/, ''));
-    form.append('category', $('category').value);
+    form.append('category', $('category').value); form.append('folder', $('folder').value);
     try {
       const r = await fetch('/api/upload', { method:'POST', headers:{'x-admin-key':$('key').value}, body:form });
       if (r.ok) done++; else failed++;
@@ -62,7 +64,7 @@ async function load(){
     const div = document.createElement('div'); div.className = 'item';
     const img = document.createElement('img'); img.src = p.url; img.alt = p.title;
     const meta = document.createElement('div'); meta.className = 'meta';
-    meta.textContent = p.title + ' · ' + (p.category === 'adult' ? 'অ্যাডাল্ট 18+' : 'সাধারণ');
+    meta.textContent = p.title + ' · ' + (p.category === 'adult' ? 'অ্যাডাল্ট 18+' : 'সাধারণ') + (p.folder ? ' · 📁 ' + p.folder : '');
     const del = document.createElement('button'); del.className = 'danger'; del.textContent = 'মুছে ফেলো';
     del.onclick = async () => {
       if (!confirm('ছবিটা মুছে ফেলবে?')) return;
@@ -85,7 +87,7 @@ $('import').onclick = async () => {
     try {
       const r = await fetch('/api/import', { method:'POST',
         headers:{'Content-Type':'application/json','x-admin-key':$('key').value},
-        body: JSON.stringify({ url:u, category:$('category').value }) });
+        body: JSON.stringify({ url:u, category:$('category').value, folder:$('folder').value }) });
       const data = await r.json();
       if (r.ok) done++; else { failed++; lastError = data.error || ''; }
     } catch { failed++; }

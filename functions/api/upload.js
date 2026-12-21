@@ -12,6 +12,7 @@ export async function onRequestPost({ request, env }) {
   const file = form.get('file');
   const title = String(form.get('title') || 'শিরোনামহীন').trim().slice(0, 120) || 'শিরোনামহীন';
   const category = form.get('category') === 'adult' ? 'adult' : 'general';
+  const folder = String(form.get('folder') || '').trim().slice(0, 60);
   if (!file || typeof file === 'string') return json({ error: 'ছবি বেছে নাও।' }, 400);
   if (!TYPES[file.type]) return json({ error: 'শুধু JPG, PNG, WEBP বা GIF ছবি দেওয়া যাবে।' }, 400);
   if (file.size > MAX_BYTES) return json({ error: 'ছবি সর্বোচ্চ ৮ MB হতে পারবে।' }, 400);
@@ -23,7 +24,7 @@ export async function onRequestPost({ request, env }) {
   const key = crypto.randomUUID() + TYPES[file.type].ext;
   await env.PHOTOS.put(key, buf, {
     httpMetadata: { contentType: file.type },
-    customMetadata: { title, category, createdAt: String(Date.now()) },
+    customMetadata: { title, category, folder, createdAt: String(Date.now()) },
   });
   return json({ ok: true, id: key, message: 'ছবি প্রকাশ হয়ে গেছে।' }, 201);
 }

@@ -48,6 +48,7 @@
   <input type="search" id="q" placeholder="ছবি খুঁজুন…">
 </div>
 
+<div class="bar" id="folders" style="margin-top:0"></div>
 <div class="grid" id="grid"></div>
 <div class="empty" id="empty" style="display:none">এখনো কোনো ছবি নেই। শীঘ্রই নতুন ছবি আসবে! 📸</div>
 
@@ -67,14 +68,26 @@
 
 <script>
 let cat = 'all';
+let folder = '';
+const DEFAULT_FOLDERS = { adult: ['Creampie'] };
 const $ = (id) => document.getElementById(id);
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',4000); }
 function ageOk(){ return sessionStorage.getItem('age18') === 'yes'; }
 
 async function load(){
-  const r = await fetch('/api/photos?category=' + cat + '&q=' + encodeURIComponent($('q').value.trim()), { headers: ageOk() ? {'x-age-confirmed':'yes'} : {} });
+  const r = await fetch('/api/photos?category=' + cat + '&q=' + encodeURIComponent($('q').value.trim()) + (folder ? '&folder=' + encodeURIComponent(folder) : ''), { headers: ageOk() ? {'x-age-confirmed':'yes'} : {} });
   const { photos } = await r.json();
   const grid = $('grid'); grid.innerHTML = '';
+  const names = [...new Set([...(DEFAULT_FOLDERS[cat] || []), ...photos.map(p => p.folder).filter(Boolean)])];
+  const fbar = $('folders'); fbar.innerHTML = '';
+  if (names.length && cat !== 'all') {
+    const all = document.createElement('button'); all.className = 'tab' + (folder ? '' : ' active'); all.textContent = '📁 সব ফোল্ডার';
+    all.onclick = () => { folder = ''; load(); }; fbar.appendChild(all);
+    for (const n of names) {
+      const b = document.createElement('button'); b.className = 'tab' + (folder === n ? ' active' : ''); b.textContent = '📁 ' + n;
+      b.onclick = () => { folder = n; load(); }; fbar.appendChild(b);
+    }
+  }
   // Adult photos stay out of the mixed view until age is confirmed.
   const visible = photos.filter(p => p.category !== 'adult' || ageOk());
   $('empty').style.display = visible.length ? 'none' : 'block';
@@ -87,7 +100,7 @@ async function load(){
     left.textContent = p.title + ' ';
     const badge = document.createElement('span');
     badge.className = 'badge' + (p.category === 'adult' ? ' adult' : '');
-    badge.textContent = p.category === 'adult' ? '18+' : 'সাধারণ';
+    badge.textContent = (p.category === 'adult' ? '18+' : 'সাধারণ') + (p.folder ? ' · 📁 ' + p.folder : '');
     left.appendChild(badge);
     meta.append(left); card.append(img, meta); grid.appendChild(card);
   }
@@ -95,7 +108,7 @@ async function load(){
 document.querySelectorAll('.tab').forEach(tab => tab.onclick = () => {
   if (tab.dataset.cat === 'adult' && !ageOk()){ $('ageGate').classList.add('open'); return; }
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  tab.classList.add('active'); cat = tab.dataset.cat; load();
+  tab.classList.add('active'); cat = tab.dataset.cat; folder = ''; load();
 });
 $('ageYes').onclick = () => { sessionStorage.setItem('age18','yes'); $('ageGate').classList.remove('open');
   document.querySelector('[data-cat=adult]').click(); };

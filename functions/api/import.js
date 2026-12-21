@@ -9,6 +9,7 @@ export async function onRequestPost({ request, env }) {
 
   const body = await request.json().catch(() => ({}));
   const category = body.category === 'adult' ? 'adult' : 'general';
+  const folder = String(body.folder || '').trim().slice(0, 60);
   let url;
   try { url = new URL(String(body.url || '')); } catch { return json({ error: 'লিংকটা ঠিক নেই।' }, 400); }
   if (url.protocol !== 'https:') return json({ error: 'শুধু https লিংক দেওয়া যাবে।' }, 400);
@@ -39,7 +40,7 @@ export async function onRequestPost({ request, env }) {
   const key = crypto.randomUUID() + TYPES[type].ext;
   await env.PHOTOS.put(key, buf, {
     httpMetadata: { contentType: type },
-    customMetadata: { title, category, createdAt: String(Date.now()) },
+    customMetadata: { title, category, folder, createdAt: String(Date.now()) },
   });
   return json({ ok: true, id: key, message: 'ছবি প্রকাশ হয়ে গেছে।' }, 201);
 }
