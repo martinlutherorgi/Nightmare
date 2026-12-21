@@ -2,6 +2,7 @@
 import { onRequestGet as listPhotos } from '../functions/api/photos.js';
 import { onRequestPost as upload } from '../functions/api/upload.js';
 import { onRequestPost as deletePhoto } from '../functions/api/delete.js';
+import { onRequestPost as importPhoto } from '../functions/api/import.js';
 import { onRequestGet as serveImg } from '../functions/api/img/[key].js';
 
 export default {
@@ -11,6 +12,7 @@ export default {
     if (url.pathname === '/api/photos' && request.method === 'GET') return listPhotos(ctx);
     if (url.pathname === '/api/upload' && request.method === 'POST') return upload(ctx);
     if (url.pathname === '/api/delete' && request.method === 'POST') return deletePhoto(ctx);
+    if (url.pathname === '/api/import' && request.method === 'POST') return importPhoto(ctx);
     const m = url.pathname.match(/^\/api\/img\/(.+)$/);
     if (m && request.method === 'GET') return serveImg({ ...ctx, params: { key: decodeURIComponent(m[1]) } });
     if (url.pathname.startsWith('/api/')) {
