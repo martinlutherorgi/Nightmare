@@ -1,6 +1,10 @@
 name = "nightmare"
-pages_build_output_dir = "public"
+main = "src/worker.js"
 compatibility_date = "2026-12-21"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
 
 [[r2_buckets]]
 binding = "PHOTOS"
