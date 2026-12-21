@@ -19,8 +19,8 @@
 <h1>অ্যাডমিন — শুধু তুমি আপলোড করবে</h1>
 <p class="small">Cloudflare-এ সেট করা ADMIN_KEY পাসওয়ার্ডটা দাও। পাসওয়ার্ড এই পেজে সেভ থাকে না, প্রতিবার দিতে হবে। শক্ত পাসওয়ার্ড ব্যবহার করো, কাউকে দিও না।</p>
 <input type="password" id="key" placeholder="ADMIN_KEY পাসওয়ার্ড" autocomplete="current-password">
-<input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif">
-<input type="text" id="title" placeholder="ছবির শিরোনাম" maxlength="120">
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+<input type="text" id="title" placeholder="ছবির শিরোনাম (একটা ছবির জন্য)" maxlength="120">
 <select id="category">
   <option value="general">সাধারণ বিভাগ</option>
   <option value="adult">অ্যাডাল্ট বিভাগ (18+)</option>
@@ -33,14 +33,22 @@
 <script>
 const $ = (id) => document.getElementById(id);
 $('upload').onclick = async () => {
-  const f = $('file').files[0];
-  if (!f) { $('msg').textContent = 'আগে ছবি বেছে নাও।'; return; }
-  const form = new FormData();
-  form.append('file', f); form.append('title', $('title').value); form.append('category', $('category').value);
-  const r = await fetch('/api/upload', { method:'POST', headers:{'x-admin-key':$('key').value}, body:form });
-  const data = await r.json();
-  $('msg').textContent = data.message || data.error || '';
-  if (r.ok) load();
+  const files = [...$('file').files];
+  if (!files.length) { $('msg').textContent = 'আগে ছবি বেছে নাও।'; return; }
+  let done = 0, failed = 0;
+  for (const f of files) {
+    $('msg').textContent = 'আপলোড হচ্ছে… ' + (done + failed + 1) + ' / ' + files.length;
+    const form = new FormData();
+    form.append('file', f);
+    form.append('title', files.length === 1 ? $('title').value : f.name.replace(/\.[^.]+$/, ''));
+    form.append('category', $('category').value);
+    try {
+      const r = await fetch('/api/upload', { method:'POST', headers:{'x-admin-key':$('key').value}, body:form });
+      if (r.ok) done++; else failed++;
+    } catch { failed++; }
+  }
+  $('msg').textContent = done + 'টা ছবি প্রকাশ হয়েছে' + (failed ? ', ' + failed + 'টা হয়নি (পাসওয়ার্ড বা ফাইল চেক করো)।' : '।');
+  if (done) load();
 };
 async function load(){
   const r = await fetch('/api/photos', { headers:{'x-age-confirmed':'yes'} });
