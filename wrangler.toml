@@ -4,4 +4,4 @@ compatibility_date = "2026-12-21"
 
 [[r2_buckets]]
 binding = "PHOTOS"
-bucket_name = "nightmare-photos"
+bucket_name = "nightmarebd"
